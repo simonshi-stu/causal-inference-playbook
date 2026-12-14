@@ -1,0 +1,21 @@
+{
+  "seed": 20261214,
+  "did": {
+    "estimand": "ATT：试点城市在政策期内，每千活跃用户周订单数的平均提升",
+    "true_att": 5.0625,
+    "launch_week": 12,
+    "note": "city_launch_months < 12 的 8 个新开城不满足平行趋势，应从对照组剔除"
+  },
+  "psm": {
+    "estimand": "ATT：已购会员用户，未来 30 天消费因会员身份带来的平均提升（元）",
+    "true_att": 43.602,
+    "true_ate": 35.0786,
+    "note": "cart_adds_7d 是关键混淆变量，漏掉会高估"
+  },
+  "rdd": {
+    "estimand": "LATE：消费额恰在 1000 元门槛处的用户，金卡对未来 30 天消费的提升（元）",
+    "true_late_at_cutoff": 25.0,
+    "cutoff": 1000.0,
+    "note": "只对门槛附近用户成立，不能外推到全体金卡用户"
+  }
+}

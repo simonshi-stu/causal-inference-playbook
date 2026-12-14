@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>因果推断实战手册：DiD / PSM / RDD</title>
+<meta name="description" content="用模拟业务数据和三份经典公开数据，演示双重差分、倾向得分匹配、断点回归的完整分析流程，每个估计都和真实答案对账。">
+<style>
+  :root {
+    --bg: #f7f6f2; --surface: #ffffff; --ink: #1b1b1a; --ink2: #5f5e5a; --line: #e4e2db;
+    --blue: #257de0; --orange: #f47230; --aqua: #00927a; --tint: #eef4fc; --warn: #fdf1e7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131312; --surface: #1d1d1b; --ink: #efeeea; --ink2: #a3a199; --line: #33322e;
+            --tint: #16263a; --warn: #33241a; --aqua: #2fc4a6; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.75;
+         font: 16px/1.75 "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 22px; }
+  header { padding: 64px 0 36px; border-bottom: 1px solid var(--line); }
+  .kicker { font-size: 13px; letter-spacing: .14em; color: var(--ink2); text-transform: uppercase; }
+  h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.2; margin: 10px 0 14px; letter-spacing: -.01em; }
+  .lede { font-size: 18px; color: var(--ink2); max-width: 46em; margin: 0; }
+  nav { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--line); z-index: 5; }
+  nav .wrap { display: flex; gap: 20px; overflow-x: auto; padding-top: 11px; padding-bottom: 11px; font-size: 14px; white-space: nowrap; }
+  nav a { color: var(--ink2); text-decoration: none; }
+  nav a:hover { color: var(--blue); }
+  section { padding: 44px 0 8px; }
+  h2 { font-size: 25px; margin: 0 0 6px; line-height: 1.3; }
+  h3 { font-size: 18px; margin: 30px 0 6px; }
+  p { margin: 10px 0; }
+  .sub { color: var(--ink2); margin-top: 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px;
+         background: var(--tint); color: var(--blue); margin-right: 8px; vertical-align: 3px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 22px 0 6px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .card .m { font-size: 13px; font-weight: 600; color: var(--blue); }
+  .card .q { font-size: 14.5px; color: var(--ink2); margin: 4px 0 14px; min-height: 3.2em; }
+  .row { display: grid; grid-template-columns: 4.6em 1fr auto; align-items: center; gap: 8px; font-size: 13.5px; margin: 6px 0; }
+  .row span:first-child { color: var(--ink2); }
+  .row b { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 5px; }
+  .naive i { background: var(--orange); } .est i { background: var(--blue); } .truth i { background: var(--aqua); }
+  .note { font-size: 13px; color: var(--ink2); }
+  .tablewrap { overflow-x: auto; margin: 16px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; background: var(--surface);
+          border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--ink2); font-weight: 600; background: var(--bg); }
+  tr:last-child td { border-bottom: 0; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  figure { margin: 20px 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  figure img { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 13px; color: #5f5e5a; margin-top: 8px; }
+  .trap { background: var(--warn); border-left: 3px solid var(--orange); border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 18px 0; }
+  .trap b.h { display: block; font-size: 13px; color: var(--orange); letter-spacing: .06em; margin-bottom: 2px; }
+  .take { background: var(--tint); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0; padding: 12px 18px; margin: 18px 0; }
+  ul { padding-left: 1.2em; margin: 8px 0; }
+  li { margin: 5px 0; }
+  code { font: 13.5px/1.5 Consolas, "SF Mono", monospace; background: var(--surface); border: 1px solid var(--line); padding: 1px 6px; border-radius: 5px; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+  pre code { border: 0; padding: 0; background: none; }
+  a { color: var(--blue); }
+  footer { border-top: 1px solid var(--line); margin-top: 48px; padding: 26px 0 60px; font-size: 13.5px; color: var(--ink2); }
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="kicker">Causal Inference Playbook</div>
+  <h1>因果推断实战手册<br>DiD / PSM / RDD</h1>
+  <p class="lede">三个没法做随机实验的业务问题，三种构造“反事实”的方法。数据是模拟的，所以每个估计都能和真实答案对账；随后把同一套代码搬到三份经典公开数据上，再和论文、随机实验结果对一次。</p>
+</div></header>
+
+<nav><div class="wrap">
+  <a href="#overview">结果总览</a><a href="#choose">怎么选方法</a><a href="#did">DiD</a><a href="#psm">PSM</a>
+  <a href="#rdd">RDD</a><a href="#real">真实数据</a><a href="#limits">局限</a><a href="#run">运行</a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="overview">
+  <h2>结果总览</h2>
+  <p class="sub">虚构的即时零售平台“鲜达”，增长团队季度复盘要回答三件事。直接比报表数字，会高估 2 到 7 倍。</p>
+  <div class="cards">
+    <div class="card">
+      <div class="m">DiD · 双重差分</div>
+      <div class="q">24 个试点城市降低免运费门槛，每千用户周订单涨多少？</div>
+      <div class="row naive"><span>朴素对比</span><div class="bar"><i style="width:100%"></i></div><b>+10.4</b></div>
+      <div class="row est"><span>因果估计</span><div class="bar"><i style="width:52%"></i></div><b>5.39</b></div>
+      <div class="row truth"><span>真实效应</span><div class="bar"><i style="width:49%"></i></div><b>5.06</b></div>
+      <p class="note">95% 区间 [4.66, 6.12]，覆盖真值</p>
+    </div>
+    <div class="card">
+      <div class="m">PSM · 倾向得分匹配</div>
+      <div class="q">付费会员让用户未来 30 天多消费多少元？</div>
+      <div class="row naive"><span>朴素对比</span><div class="bar"><i style="width:100%"></i></div><b>+158.1</b></div>
+      <div class="row est"><span>因果估计</span><div class="bar"><i style="width:27.5%"></i></div><b>43.4</b></div>
+      <div class="row truth"><span>真实效应</span><div class="bar"><i style="width:27.6%"></i></div><b>43.6</b></div>
+      <p class="note">95% 区间 [40.5, 46.3]，覆盖真值</p>
+    </div>
+    <div class="card">
+      <div class="m">RDD · 断点回归</div>
+      <div class="q">消费满 1000 元自动升金卡，金卡身份带来多少消费？</div>
+      <div class="row naive"><span>朴素对比</span><div class="bar"><i style="width:100%"></i></div><b>+183.1</b></div>
+      <div class="row est"><span>因果估计</span><div class="bar"><i style="width:14.9%"></i></div><b>27.2</b></div>
+      <div class="row truth"><span>真实效应</span><div class="bar"><i style="width:13.7%"></i></div><b>25.0</b></div>
+      <p class="note">95% 区间 [23.5, 30.9]，覆盖真值</p>
+    </div>
+  </div>
+  <p class="note">每张卡片里的条形按该卡片的朴素对比为 100% 缩放。DiD 的朴素对比取“试点城市政策前后之差”。</p>
+</section>
+
+<section id="choose">
+  <h2>怎么选方法</h2>
+  <p class="sub">看“谁决定了谁被干预”。</p>
+  <div class="tablewrap"><table>
+    <tr><th>干预是怎么分配的</th><th>方法</th><th>靠什么构造反事实</th><th>必须成立的假设</th><th>数据要求</th></tr>
+    <tr><td>按地区或批次上线</td><td><b>DiD</b></td><td>对照组的时间变化</td><td>没有干预时两组趋势平行</td><td>干预前后的面板数据</td></tr>
+    <tr><td>用户自己选</td><td><b>PSM</b></td><td>特征相似的未干预用户</td><td>影响选择的因素都被记录</td><td>丰富的用户特征</td></tr>
+    <tr><td>按一条硬门槛自动分配</td><td><b>RDD</b></td><td>刚好没过线的用户</td><td>门槛处没有别的东西在跳</td><td>连续的分配变量和明确门槛</td></tr>
+  </table></div>
+</section>
+
+<section id="did">
+  <h2><span class="tag">场景一</span>DiD：降低免运费门槛</h2>
+  <p class="sub">60 个城市 × 20 周。第 12 周起，24 个试点城市把门槛从 39 元降到 29 元。</p>
+  <p>试点城市是运营挑的大城市，横向比会高估（+26.0）。同期全平台在增长，还赶上大促，前后比也会高估（+10.4）。DiD 用对照城市的同期变化把这两部分扣掉。</p>
+  <figure><img src="outputs/figures/did_1_trends.png" alt="三组城市的订单趋势图" loading="lazy">
+    <figcaption>三组城市的周订单趋势。新开城（青色）的增长斜率和另外两组不同。</figcaption></figure>
+  <div class="trap"><b class="h">埋的坑</b>
+    对照城市里混了 8 个上线不到一年的新开城，它们自己在高速增长。直接用全部对照城市，估计值是 3.32，区间 [1.78, 4.86] 没有覆盖真值 5.06。常用的事前系数联合 F 检验 p = 0.185，没有查出问题。</div>
+  <p>联合 F 检验要同时检验 11 个系数，对一条缓慢的斜线不敏感。改为检验事前线性趋势差，斜率 −0.30/周，p = 0.001，问题暴露。按业务知识剔除新开城后，估计值 5.39，两种检验都通过，安慰剂检验（假装第 6 周上线）为 −0.68，p = 0.11。</p>
+  <figure><img src="outputs/figures/did_2_event_study.png" alt="事件研究图" loading="lazy">
+    <figcaption>事件研究图。左：含新开城，上线前的系数一路下行。右：只用成熟城市，上线前在 0 附近，上线后两周爬到约 6。</figcaption></figure>
+  <div class="take">平行趋势检验通过不等于假设成立。要看图，要用多种检验，更要用业务知识挑对照组。</div>
+</section>
+
+<section id="psm">
+  <h2><span class="tag">场景二</span>PSM：付费会员</h2>
+  <p class="sub">4 万用户，20% 自己购买了会员。</p>
+  <p>买会员的人本来就消费高、访问勤。流程是：逻辑回归估计每个人的入会概率（倾向得分），为每个会员找一个得分最接近的非会员，检查两组特征是否已经对齐，再比较消费。</p>
+  <figure><img src="outputs/figures/psm_1_overlap.png" alt="倾向得分分布" loading="lazy">
+    <figcaption>两组的倾向得分分布。有充分重叠，99.2% 的会员找到了匹配对象。</figcaption></figure>
+  <div class="trap"><b class="h">埋的坑</b>
+    “近 7 天加购次数”代表近期购买意图，既影响入会也影响消费。漏掉它，PSM 估计 69.6 元，比真值高 60%。IPW（67.1）和双重稳健（68.6）同样偏高，三种方法互相印证也没用。这时去查它的平衡，匹配后 SMD 仍有 0.61。</div>
+  <p>把它加进模型后，PSM 43.4 元，IPW 41.2 元，双重稳健 42.6 元，都贴近真值 43.6。所有特征匹配后的 SMD 都在 0.04 以内。</p>
+  <figure><img src="outputs/figures/psm_2_balance.png" alt="协变量平衡图" loading="lazy">
+    <figcaption>匹配前（橙）后（蓝）各特征的标准化均值差。0.1 是常用的平衡标准。</figcaption></figure>
+  <div class="take">PSM 只能消除放进模型的那些差异。平衡表要检查所有可能有关的特征，包括没进模型的。关键因素没被记录时，PSM 无能为力。</div>
+</section>
+
+<section id="rdd">
+  <h2><span class="tag">场景三</span>RDD：金卡门槛</h2>
+  <p class="sub">8 万用户。过去 90 天消费满 1000 元自动升级金卡。</p>
+  <p>消费 990 元和 1010 元的用户几乎是同一类人，区别只在有没有金卡。在门槛两侧各拟合一条直线，离门槛越近权重越大，两条线在门槛处的落差就是金卡的效应。</p>
+  <figure><img src="outputs/figures/rdd_1_discontinuity.png" alt="断点回归图" loading="lazy">
+    <figcaption>每 20 元一个分箱的平均消费。门槛处出现约 27 元的断层。</figcaption></figure>
+  <ul>
+    <li>带宽从 100 到 400，估计值在 26.8 到 27.6 之间。</li>
+    <li>密度检验 p = 0.25，门槛两侧人数连续，没有凑单迹象。</li>
+    <li>注册月数和年龄在门槛处没有跳跃（p = 0.91 和 0.51）。</li>
+    <li>rdrobust 自动选的带宽是 358，稳健区间 [23.8, 30.4]，和手写版一致。</li>
+    <li>四个假断点中，800 元处出现 +4.9 元、p = 0.029。数据在那里没有真实跳跃，这是做四次检验碰到的偶然显著，量级不到真断点的五分之一。</li>
+  </ul>
+  <figure><img src="outputs/figures/rdd_2_robustness.png" alt="带宽敏感性和密度检验" loading="lazy">
+    <figcaption>左：不同带宽下的估计值和 95% 区间。右：门槛两侧的用户数分布。</figcaption></figure>
+  <div class="take">RDD 估计的是“刚好在 1000 元附近的用户”的效应。它能支持门槛小幅调整的决策，回答不了“给所有用户发金卡会怎样”。</div>
+</section>
+
+<section id="real">
+  <h2>搬到真实数据上</h2>
+  <p class="sub">模拟数据说明方法写对了。下面三份经典公开数据各有外部结果可以对照。</p>
+  <div class="tablewrap"><table>
+    <tr><th>方法</th><th>数据</th><th>本项目估计</th><th>对照结果</th><th>对照来源</th></tr>
+    <tr><td><b>DiD</b></td><td>Card &amp; Krueger 1994，新泽西上调最低工资，410 家快餐店</td><td class="n">+2.75 人/店<br>SE 1.34</td><td class="n">+2.76<br>SE 1.36</td><td>论文表 3</td></tr>
+    <tr><td><b>PSM</b></td><td>Hillstrom 邮件营销，6.4 万客户的随机实验</td><td class="n">+6.10 个百分点<br>[5.09, 7.12]</td><td class="n">+6.35<br>SE 0.35</td><td>同一实验的随机分组</td></tr>
+    <tr><td><b>RDD</b></td><td>美国参议院选举，1297 场</td><td class="n">7.414 个百分点</td><td class="n">7.414<br>[4.09, 10.92]</td><td>rdrobust 输出</td></tr>
+  </table></div>
+
+  <h3>Card &amp; Krueger：最低工资与就业</h3>
+  <p>新泽西 1992 年 4 月把最低工资从 4.25 美元调到 5.05 美元，邻州宾夕法尼亚没调。新泽西门店的起薪均值从 4.61 升到 5.08，政策确实落地。新泽西每店雇员前后只变了 +0.59 人，但对照州同期下降了 2.16 人，差分后是 +2.75。这份数据只有两期，平行趋势没法检验，这也是这篇论文后来一直被争论的地方。</p>
+  <figure><img src="outputs/figures/real_did_card_krueger.png" alt="Card-Krueger 两期对比" loading="lazy"></figure>
+
+  <h3>Hillstrom：造一份有偏数据，看 PSM 能不能找回实验结果</h3>
+  <p>原始数据是随机实验，邮件使两周内访问率提高 6.09 个百分点。脚本模拟“运营只挑高消费、近期活跃的客户发邮件”，从发邮件组里按这个规则抽人。朴素对比变成 +7.67，PSM 拉回到 +6.10，IPW 是 +5.66，双重稳健是 +5.80；这类客户的实验基准是 +6.35。</p>
+  <p>偏差是人为制造的，挑人用到的特征全部在数据里，所以 PSM 成功在预期之内。它验证的是代码和流程，回答不了“真实业务里特征够不够”。</p>
+  <figure><img src="outputs/figures/real_psm_hillstrom.png" alt="Hillstrom 协变量平衡" loading="lazy"></figure>
+
+  <h3>参议院选举：在任优势</h3>
+  <p>民主党这次险胜的州，下次选举得票率比险败的州高约 7.4 个百分点；直接比所有获胜州和落败州，差距是 21.7。手写的局部线性回归在 rdrobust 选的带宽 17.754 下，点估计和 rdrobust 完全一致。带宽 10 到 30 之间估计值在 7.1 到 8.0；缩到 5 时只剩 245 个样本，估计值跳到 12.3，是窄带宽的噪声。</p>
+  <figure><img src="outputs/figures/real_rdd_senate.png" alt="参议院选举断点图" loading="lazy"></figure>
+</section>
+
+<section id="limits">
+  <h2>局限</h2>
+  <ul>
+    <li>三种方法用 statsmodels 和 scikit-learn 手写，为的是每一步看得见。PSM 匹配的标准误是简化算法；RDD 主估计的带宽是手选的 200，密度检验是简化版。</li>
+    <li>DiD 场景里所有试点城市同一周上线。各城市上线时间不同时，双向固定效应回归会有偏，要换 Callaway-Sant'Anna 这类估计量。</li>
+    <li>模拟数据的效应大小是设定出来的，不代表任何真实业务。</li>
+    <li>Card-Krueger 的对照数字（2.76，SE 1.36）引自论文表 3，本项目没有复现论文的全部规格。</li>
+  </ul>
+  <p>正式工作中对应的成熟库（pyfixest、causalml、rdrobust 等）、公开数据集和公司技术博客，整理在 <a href="https://github.com/simonshi-stu/causal-inference-playbook/blob/main/docs/open_source_landscape.md">docs/open_source_landscape.md</a>。</p>
+</section>
+
+<section id="run">
+  <h2>运行</h2>
+<pre><code>python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python run_all.py        # 模拟数据版，约一分钟
+.venv\Scripts\python -I run_real.py    # 真实数据版，需先按 README 下载数据</code></pre>
+  <p>代码：<a href="https://github.com/simonshi-stu/causal-inference-playbook">github.com/simonshi-stu/causal-inference-playbook</a></p>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  Simon Shi · 2026-12 · 模拟数据由 <code>src/generate_data.py</code> 生成，随机种子固定，全部数字可复现。
+</div></footer>
+
+</body>
+</html>

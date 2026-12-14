@@ -1,0 +1,219 @@
+{
+  "did": {
+    "naive_cross_section": 25.993,
+    "naive_before_after": 10.429,
+    "did_2x2_all_controls": 3.322,
+    "twfe_all_controls": {
+      "est": 3.322,
+      "se": 0.786,
+      "ci95": [
+        1.781,
+        4.863
+      ],
+      "pretrend_joint_p": 0.1851,
+      "pretrend_slope": -0.3032,
+      "pretrend_slope_p": 0.0014
+    },
+    "twfe_mature_controls": {
+      "est": 5.391,
+      "se": 0.373,
+      "ci95": [
+        4.659,
+        6.122
+      ],
+      "pretrend_joint_p": 0.85,
+      "pretrend_slope": -0.0861,
+      "pretrend_slope_p": 0.1844
+    },
+    "placebo": {
+      "est": -0.684,
+      "p": 0.1121
+    },
+    "final_estimate": 5.391,
+    "final_ci95": [
+      4.659,
+      6.122
+    ],
+    "figures": [
+      "outputs/figures/did_1_trends.png",
+      "outputs/figures/did_2_event_study.png"
+    ],
+    "truth": 5.0625,
+    "ci_covers_truth": true
+  },
+  "psm": {
+    "naive": 158.113,
+    "basic_covariates": {
+      "psm": {
+        "est": 69.588,
+        "se": 1.524,
+        "ci95": [
+          66.602,
+          72.575
+        ]
+      },
+      "ipw": {
+        "est": 67.12,
+        "se": 3.493
+      },
+      "doubly_robust": {
+        "est": 68.607,
+        "se": 1.529
+      },
+      "max_abs_smd_after": 0.6055,
+      "matched_share": 0.9971
+    },
+    "full_covariates": {
+      "psm": {
+        "est": 43.407,
+        "se": 1.477,
+        "ci95": [
+          40.513,
+          46.302
+        ]
+      },
+      "ipw": {
+        "est": 41.227,
+        "se": 4.997
+      },
+      "doubly_robust": {
+        "est": 42.649,
+        "se": 1.834
+      },
+      "max_abs_smd_after": 0.0324,
+      "matched_share": 0.9923
+    },
+    "final_estimate": 43.407,
+    "final_ci95": [
+      40.513,
+      46.302
+    ],
+    "figures": [
+      "outputs/figures/psm_1_overlap.png",
+      "outputs/figures/psm_2_balance.png"
+    ],
+    "truth": 43.602,
+    "ci_covers_truth": true
+  },
+  "rdd": {
+    "naive": 183.115,
+    "local_linear_h200": {
+      "est": 27.2112,
+      "se": 1.8886,
+      "p": 0.0,
+      "n": 20069,
+      "ci95": [
+        23.509,
+        30.913
+      ]
+    },
+    "bandwidth_sensitivity": [
+      {
+        "h": 100,
+        "est": 27.546,
+        "se": 2.696,
+        "p": 0.0,
+        "n": 9955
+      },
+      {
+        "h": 150,
+        "est": 27.135,
+        "se": 2.185,
+        "p": 0.0,
+        "n": 15042
+      },
+      {
+        "h": 200,
+        "est": 27.211,
+        "se": 1.889,
+        "p": 0.0,
+        "n": 20069
+      },
+      {
+        "h": 300,
+        "est": 26.916,
+        "se": 1.544,
+        "p": 0.0,
+        "n": 30509
+      },
+      {
+        "h": 400,
+        "est": 26.764,
+        "se": 1.341,
+        "p": 0.0,
+        "n": 41505
+      }
+    ],
+    "density_test": {
+      "log_jump": 0.0268,
+      "p": 0.2502
+    },
+    "covariate_continuity": {
+      "tenure_months": {
+        "est": -0.0274,
+        "se": 0.2481,
+        "p": 0.9121,
+        "n": 20069
+      },
+      "age": {
+        "est": -0.1563,
+        "se": 0.2377,
+        "p": 0.5108,
+        "n": 20069
+      }
+    },
+    "placebo_cutoffs": {
+      "800": {
+        "est": 4.9098,
+        "se": 2.2453,
+        "p": 0.0288,
+        "n": 14065
+      },
+      "900": {
+        "est": -1.086,
+        "se": 2.3952,
+        "p": 0.6503,
+        "n": 11883
+      },
+      "1100": {
+        "est": 4.1718,
+        "se": 2.9219,
+        "p": 0.1534,
+        "n": 8186
+      },
+      "1200": {
+        "est": 3.5839,
+        "se": 3.204,
+        "p": 0.2633,
+        "n": 6490
+      }
+    },
+    "donut_10": {
+      "est": 26.717,
+      "se": 2.1016,
+      "p": 0.0,
+      "n": 19115
+    },
+    "rdrobust": {
+      "conventional": 26.81523130851531,
+      "bias_corrected": 27.11376065949173,
+      "robust_se": 1.6778127698953484,
+      "bandwidth": 358.0994747673145,
+      "robust_ci95": [
+        23.825,
+        30.402
+      ]
+    },
+    "final_estimate": 27.211,
+    "final_ci95": [
+      23.509,
+      30.913
+    ],
+    "figures": [
+      "outputs/figures/rdd_1_discontinuity.png",
+      "outputs/figures/rdd_2_robustness.png"
+    ],
+    "truth": 25.0,
+    "ci_covers_truth": true
+  }
+}

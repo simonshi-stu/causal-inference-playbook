@@ -1,0 +1,197 @@
+{
+  "did_card_krueger": {
+    "did_all_available": 2.754,
+    "did_balanced": {
+      "est": 2.75,
+      "se": 1.338,
+      "ci95": [
+        0.128,
+        5.372
+      ],
+      "n": 384
+    },
+    "did_with_controls": {
+      "est": 2.785,
+      "se": 1.341
+    },
+    "published": {
+      "est": 2.76,
+      "se": 1.36,
+      "source": "Card & Krueger (1994) 表 3"
+    },
+    "figure": "outputs/figures/real_did_card_krueger.png"
+  },
+  "psm_hillstrom": {
+    "rct_full": {
+      "visit_pct": [
+        6.088,
+        0.278
+      ],
+      "spend": [
+        0.597,
+        0.113
+      ]
+    },
+    "benchmark_se": {
+      "visit_pct": 0.354,
+      "spend": 0.149
+    },
+    "n_observational": 40396,
+    "outcomes": {
+      "visit_pct": {
+        "benchmark": 6.353,
+        "naive": 7.665,
+        "psm": {
+          "est": 6.103,
+          "se": 0.516,
+          "ci95": [
+            5.091,
+            7.115
+          ]
+        },
+        "ipw": {
+          "est": 5.662,
+          "se": 0.338
+        },
+        "doubly_robust": {
+          "est": 5.799,
+          "se": 0.329
+        }
+      },
+      "spend": {
+        "benchmark": 0.662,
+        "naive": 0.728,
+        "psm": {
+          "est": 0.62,
+          "se": 0.229,
+          "ci95": [
+            0.171,
+            1.069
+          ]
+        },
+        "ipw": {
+          "est": 0.54,
+          "se": 0.184
+        },
+        "doubly_robust": {
+          "est": 0.548,
+          "se": 0.182
+        }
+      }
+    },
+    "max_abs_smd_after": 0.0153,
+    "figure": "outputs/figures/real_psm_hillstrom.png"
+  },
+  "rdd_senate": {
+    "naive": 21.701,
+    "rdrobust": {
+      "bandwidth": 17.754,
+      "conventional": 7.414,
+      "robust_ci95": [
+        4.094,
+        10.919
+      ]
+    },
+    "hand_local_linear": {
+      "est": 7.4141,
+      "se": 1.4593,
+      "p": 0.0,
+      "n": 683
+    },
+    "bandwidth_sensitivity": [
+      {
+        "h": 5,
+        "est": 12.271,
+        "se": 2.515,
+        "p": 0.0,
+        "n": 245
+      },
+      {
+        "h": 10,
+        "est": 7.985,
+        "se": 1.839,
+        "p": 0.0,
+        "n": 451
+      },
+      {
+        "h": 15,
+        "est": 7.487,
+        "se": 1.565,
+        "p": 0.0,
+        "n": 607
+      },
+      {
+        "h": 20,
+        "est": 7.27,
+        "se": 1.38,
+        "p": 0.0,
+        "n": 735
+      },
+      {
+        "h": 25,
+        "est": 7.104,
+        "se": 1.26,
+        "p": 0.0,
+        "n": 845
+      },
+      {
+        "h": 30,
+        "est": 7.279,
+        "se": 1.169,
+        "p": 0.0,
+        "n": 931
+      }
+    ],
+    "density_test": {
+      "log_jump": -0.1393,
+      "p": 0.1387
+    },
+    "covariate_continuity": {
+      "population": {
+        "est": -349940.6776,
+        "se": 714588.4521,
+        "p": 0.6243,
+        "n": 723
+      },
+      "termshouse": {
+        "est": -0.1238,
+        "se": 0.4054,
+        "p": 0.7602,
+        "n": 591
+      },
+      "termssenate": {
+        "est": -0.1801,
+        "se": 0.5673,
+        "p": 0.7508,
+        "n": 591
+      }
+    },
+    "placebo_cutoffs": {
+      "-20": {
+        "est": 4.8621,
+        "se": 3.4335,
+        "p": 0.1568,
+        "n": 229
+      },
+      "-10": {
+        "est": -0.7787,
+        "se": 2.3595,
+        "p": 0.7414,
+        "n": 389
+      },
+      "10": {
+        "est": -2.2372,
+        "se": 1.9636,
+        "p": 0.2546,
+        "n": 346
+      },
+      "20": {
+        "est": -2.9231,
+        "se": 3.2994,
+        "p": 0.3756,
+        "n": 251
+      }
+    },
+    "figure": "outputs/figures/real_rdd_senate.png"
+  }
+}
